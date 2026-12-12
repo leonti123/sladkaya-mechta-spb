@@ -512,6 +512,10 @@ input[type=range]{width:100%;accent-color:var(--wine);height:28px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .sent,.fail{padding:clamp(24px,3vw,36px);text-align:center}
 .sent h3{font-size:28px;margin:10px 0}
+.sent .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.vkstep .req{text-align:left;white-space:pre-wrap;word-break:break-word;background:#fff;border:1.5px dashed var(--line);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.5;color:var(--ink,#2B1A24);margin:16px 0 0;max-height:220px;overflow:auto}
+.vkstep .cp{font-size:13.5px;color:var(--goldd);min-height:20px;margin:8px 0 0}
+.how-hint{font-size:13.5px;color:var(--muted);margin:10px 0 0;min-height:20px}
 .sent p,.fail p{color:var(--muted)}
 .fail .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
 .err{color:#B4232C;font-size:13px;margin-top:4px;display:none}
@@ -926,15 +930,15 @@ dialog::backdrop{background:rgba(25,14,20,.82)}
             <label class="chip"><input type="radio" name="how" value="ВКонтакте" checked><span>ВКонтакте</span></label>
             <label class="chip"><input type="radio" name="how" value="Позвонить"><span>Позвонить</span></label>
             <label class="chip"><input type="radio" name="how" value="MAX"><span>MAX</span></label>
-          </div></div>
+          </div><p class="how-hint" id="howhint"></p></div>
           <label class="fl"><span>Пожелания</span><textarea name="comment" placeholder="Повод, начинка, надпись, идея декора"></textarea></label>
           <div id="picked" class="note" hidden style="margin:0 0 12px"></div>
           <label class="hp" aria-hidden="true">Не заполняйте<input name="website" tabindex="-1" autocomplete="off"></label>
           <button class="btn btn-rose" type="submit" id="send">Отправить заявку</button>
           <p class="agree">Отправляя заявку, вы соглашаетесь на обработку контактных данных для ответа по заказу (<a href="privacy.html" target="_blank" style="color:inherit">политика</a>).</p>
         </form>
-        <div class="sent" id="sent" hidden tabindex="-1"><p class="kick">Билет на праздник оформлен</p><h3>Спасибо, заявка принята!</h3><p>Наталья свяжется с вами в ближайшее время.</p></div>
-        <div class="fail" id="fail" hidden><h3 style="font-size:24px">Не получилось отправить</h3><p>Напишите Наталье напрямую, ответит быстро:</p><div class="btns"><a class="btn btn-rose" href="https://vk.me/club224690747" target="_blank" rel="noopener">Написать в ВК</a><a class="btn btn-line" href="tel:+79213333007">Позвонить</a></div></div>
+        <div class="sent" id="sent" hidden tabindex="-1"><p class="kick">Билет на праздник оформлен</p><div id="sentstd"><h3>Спасибо, заявка принята!</h3><p id="sentmsg">Наталья свяжется с вами в ближайшее время.</p></div><div class="vkstep" id="vkstep" hidden><h3>Остался один шаг</h3><p>Заявку Наталья получила. Чтобы она смогла ответить вам во ВКонтакте, откройте чат сообщества и отправьте туда заявку: текст уже скопирован, его нужно только вставить и нажать «Отправить».</p><div class="btns"><a class="btn btn-rose" id="vkgo" href="https://vk.me/club224690747" target="_blank" rel="noopener">Открыть чат ВКонтакте</a><button class="btn btn-line" type="button" id="vkcopy">Скопировать заявку</button></div><p class="cp" id="vkcp" role="status"></p><div class="req" id="vkreq"></div></div></div>
+        <div class="fail" id="fail" hidden><h3 style="font-size:24px">Не получилось отправить</h3><p>Напишите Наталье напрямую, ответит быстро:</p><div class="btns"><a class="btn btn-rose" id="failvk" href="https://vk.me/club224690747" target="_blank" rel="noopener">Написать в ВК</a><a class="btn btn-line" href="tel:+79213333007">Позвонить</a></div></div>
       </div>
       <div class="stub" aria-hidden="true"><span>Сладкая Мечта · №&nbsp;<b id="tno">0001</b></span></div>
     </div>
@@ -1197,6 +1201,18 @@ const DATA = {"cats": [["a27", "8 Марта"], ["a26", "Торты 1,3–1,5 к
     let s = "+7"; if (d.length > 1) s += " " + d.slice(1, 4); if (d.length > 4) s += " " + d.slice(4, 7); if (d.length > 7) s += "-" + d.slice(7, 9); if (d.length > 9) s += "-" + d.slice(9, 11);
     form.phone.value = s;
   });
+  const HOWHINT = {"ВКонтакте": "После отправки откроется чат ВКонтакте. Текст заявки скопируется, вам останется нажать «Отправить»", "Позвонить": "Наталья позвонит вам по указанному номеру", "MAX": "Наталья напишет вам в MAX на указанный номер"};
+  const hintHow = () => { $("howhint").textContent = HOWHINT[form.how.value] || ""; };
+  form.querySelectorAll('input[name="how"]').forEach(r => r.addEventListener("change", hintHow)); hintHow();
+  let lastReq = "";
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (_) {}
+    try { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0"; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (_) { return false; }
+  }
+  const cpNote = ok => { $("vkcp").textContent = ok ? "Заявка скопирована. В чате вставьте её и нажмите «Отправить»" : "Не удалось скопировать сами. Выделите текст ниже, скопируйте и вставьте в чат"; };
+  $("vkgo").addEventListener("click", async () => { cpNote(await copyText(lastReq)); });
+  $("vkcopy").addEventListener("click", async () => { cpNote(await copyText(lastReq)); });
+  $("failvk").addEventListener("click", () => { copyText(lastReq); });
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const nameOk = form.name.value.trim().length > 1, phoneOk = form.phone.value.replace(/\D/g, "").length === 11;
@@ -1208,6 +1224,13 @@ const DATA = {"cats": [["a27", "8 Марта"], ["a26", "Торты 1,3–1,5 к
     if (form.weight.value.trim()) details.push("Вес/гости: " + form.weight.value.trim());
     details.push("Связаться: " + form.how.value);
     if (picked.size) details.push("Понравилось: " + [...picked].map(id => byId[id].n).join(", "));
+    const reqLines = ["Здравствуйте! Заявка с сайта", "Имя: " + form.name.value.trim(), "Телефон: " + form.phone.value, "Что нужно: " + form.kind.value];
+    if (form.date.value) reqLines.push("Дата: " + form.date.value.split("-").reverse().join("."));
+    if (form.weight.value.trim()) reqLines.push("Вес или гости: " + form.weight.value.trim());
+    if (picked.size) reqLines.push("Понравилось: " + [...picked].map(id => byId[id].n).join(", "));
+    if (form.comment.value.trim()) reqLines.push("Пожелания: " + form.comment.value.trim());
+    lastReq = reqLines.join("\n");
+    const viaVk = form.how.value === "ВКонтакте";
     let ok = false;
     try {
       const res = await fetch(LEAD_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, signal: AbortSignal.timeout(20000),
@@ -1215,6 +1238,8 @@ const DATA = {"cats": [["a27", "8 Марта"], ["a26", "Торты 1,3–1,5 к
       ok = (await res.json()).ok === true;
     } catch (x) {}
     btn.disabled = false; btn.textContent = "Отправить заявку";
+    if (ok && viaVk) { $("sentstd").hidden = true; $("vkstep").hidden = false; $("vkreq").textContent = lastReq; $("vkcp").textContent = ""; copyText(lastReq).then(c => { if (c) cpNote(true); }); }
+    else { $("sentstd").hidden = false; $("vkstep").hidden = true; $("sentmsg").textContent = form.how.value === "Позвонить" ? "Наталья позвонит вам в ближайшее время." : form.how.value === "MAX" ? "Наталья напишет вам в MAX в ближайшее время." : "Наталья свяжется с вами в ближайшее время."; }
     if (ok) { form.hidden = true; $("sent").hidden = false; window.goal && goal("lead"); $("sent").focus({preventScroll: true}); $("sent").scrollIntoView({block: "center"}); }
     else { $("fail").hidden = false; $("fail").scrollIntoView({block: "center"}); }
   });
